@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "Si usa este material, cítelo así."
+title: "Migración de aplicaciones a la nube, de 2014 a Kubernetes"
+type: software
+authors:
+  - family-names: "Delgado Saavedra"
+    given-names: "Carlos Andrés"
+repository-code: "https://github.com/cardel/migracion-nube"
+url: "https://cardel.github.io/migracion-nube/"
+license: MIT
+date-released: "2026-12-20"

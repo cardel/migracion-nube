@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Migrar una aplicación a la nube: de 2014 a Kubernetes</title>
+<meta name="description" content="Metodología de migración a la nube de 2014, reconstruida como guía interactiva, con una simulación y mediciones en máquina virtual, Docker, containerd y Kubernetes.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f5fae'/%3E%3Cpath d='M16 24V9m-6 6 6-6 6 6' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="pagina.js"></script>
+</head>
+<body>
+<header class="ancho">
+  <h1>Migrar una aplicación a la nube, en 2014 y ahora</h1>
+  <p>En 2013 y 2014 trabajamos en la Universidad del Valle en una metodología para llevar herramientas computacionales a la nube. Aquí está reconstruida como guía, junto con lo que pasa al repetir hoy la migración con Docker, containerd y Kubernetes.</p>
+</header>
+<nav aria-label="Secciones"><div class="ancho">
+  <a href="#historia">El proyecto</a><a href="#guia">Guía</a><a href="#simulacion">Simulación</a><a href="#experimento">Mediciones</a><a href="#cambios">Qué cambió</a><a href="#mozart">El motor de 2012</a>
+</div></nav>
+<main>
+
+<section id="historia">
+  <h2>El proyecto</h2>
+  <p>Empezó en 2012 con una práctica de investigación. Dos entornos, un sitio en Drupal y un servidor PostgreSQL, se armaron a mano y con Vagrant y Puppet, y se llevaron como máquinas virtuales a la nube de la universidad.</p>
+  <p>De ahí salió el proyecto de joven investigador de Carlos Andrés Delgado, con la tutoría de John Alexander Sanabria en el grupo GEDI, entre febrero de 2013 y enero de 2014. El resultado fue una metodología de tres fases: estudiar si la migración es viable, migrar e implementar. Un prototipo en Drupal 7 guiaba la primera fase con seis formularios y entregaba una recomendación con su costo.</p>
+  <p>La prueba fue pasar a Amazon EC2 la aplicación de <a href="https://cardel.github.io/gestionEspectro/">gestión del espectro radioeléctrico</a>, escrita en PHP y Mozart. El informe reporta una latencia de 1,4 ms en el servidor local y de 6,32 ms en la nube.</p>
+  <div class="graficas" id="capturas">
+    <figure><img src="img/2014-formulario.png" alt="Formulario del prototipo de 2014" loading="lazy"><figcaption>Formulario del prototipo, tomado del informe final.</figcaption></figure>
+    <figure><img src="img/2014-resumen.png" alt="Resumen del prototipo de 2014 con la gráfica del valor presente neto" loading="lazy"><figcaption>Resumen con la recomendación y los costos. La curva crece cada vez más rápido, y la fórmula del informe, que descuenta los flujos futuros, da una curva que se aplana. La guía aplica la fórmula.</figcaption></figure>
+  </div>
+</section>
+
+<section id="guia">
+  <h2>Guía de migración</h2>
+  <p>Los seis formularios del prototipo están reunidos en uno. La recomendación de 2014 elige el modelo de servicio, y la actual dice dónde ejecutar la aplicación y genera los archivos para hacerlo. Todo se calcula en el navegador.</p>
+  <div class="dos">
+    <form id="formulario" class="panel" autocomplete="off">
+      <div class="fila"><button type="button" id="cargar-caso">Cargar el caso de 2014</button></div>
+      <fieldset><legend>1. Aplicación</legend>
+        <label><span>Nombre</span><input name="nombre" maxlength="60"></label>
+        <label><span>Orden que la inicia</span><input name="orden" maxlength="200" spellcheck="false"></label>
+      </fieldset>
+      <fieldset><legend>2. Sistema y dependencias</legend>
+        <div class="par">
+          <label><span>Sistema operativo</span><select name="sistema"></select></label>
+          <label><span>Arquitectura</span><select name="bits"><option value="64">64 bits</option><option value="32">32 bits</option></select></label>
+        </div>
+        <label><span>Paquetes, separados por espacios</span><textarea name="paquetes" spellcheck="false"></textarea></label>
+        <label><span>Variables de entorno, una por línea</span><textarea name="variables" spellcheck="false"></textarea></label>
+        <label class="si"><input type="checkbox" name="nucleoPropio">Necesita módulos o ajustes del núcleo</label>
+      </fieldset>
+      <fieldset><legend>3. Alternativas</legend>
+        <label class="si"><input type="checkbox" name="hayReemplazo">Hay un servicio que la reemplaza</label>
+        <label class="si"><input type="checkbox" name="sePuedeRefactorizar">El código se puede adaptar</label>
+        <label class="si"><input type="checkbox" name="plataformaCompatible">Una plataforma admite su lenguaje y su base de datos</label>
+      </fieldset>
+      <fieldset><legend>4. Datos y red</legend>
+        <label class="si"><input type="checkbox" name="guardaDatos">Guarda datos en disco</label>
+        <label class="si"><input type="checkbox" name="direccionFija">Usa direcciones IP o nombres de máquina fijos</label>
+        <label><span>Puerto</span><input type="number" name="puerto" min="1024" max="65535"></label>
+      </fieldset>
+      <fieldset><legend>5. Infraestructura en la nube</legend>
+        <div class="par">
+          <label><span>Memoria, en MiB</span><input type="number" name="memoria" min="32" max="262144"></label>
+          <label><span>CPU</span><input type="number" name="cpu" min="0.1" max="64" step="0.1"></label>
+        </div>
+        <label class="si"><input type="checkbox" name="variosServidores">Debe seguir atendiendo si cae un servidor</label>
+        <label class="si"><input type="checkbox" name="escalaSola">La carga cambia y debe crecer sola</label>
+      </fieldset>
+      <fieldset><legend>6. Costos</legend>
+        <p class="nota">En cualquier moneda, por período. Los del caso de 2014 son inventados, porque esa prueba no calculó costos.</p>
+        <div class="par">
+          <label><span>Migración</span><input type="number" name="migracion" min="0" step="any"></label>
+          <label><span>Infraestructura actual</span><input type="number" name="actual" min="0" step="any"></label>
+          <label><span>Nube</span><input type="number" name="nube" min="0" step="any"></label>
+          <label><span>Ganancia adicional</span><input type="number" name="ganancia" min="0" step="any"></label>
+          <label><span>Períodos</span><input type="number" name="periodos" min="1" max="120"></label>
+          <label><span>Tasa de descuento, de 0 a 1</span><input type="number" name="tasa" min="0" max="1" step="0.01"></label>
+        </div>
+      </fieldset>
+    </form>
+    <div>
+      <div class="panel" aria-live="polite">
+        <div class="destinos">
+          <div><small>Recomendación de 2014</small><b id="destino-antes"></b><p id="razon-antes"></p></div>
+          <div><small>Recomendación actual</small><b id="destino-ahora"></b><p id="razon-ahora"></p></div>
+        </div>
+        <ul class="avisos" id="avisos"></ul>
+        <h3>Valor presente neto: <span id="vpn"></span></h3>
+        <p id="vpn-lectura"></p>
+        <div id="grafica-vpn"></div>
+        <details><summary>Fórmula</summary><p>VPN = −Cm + Σ (G + A − Cc) / (1 + D)<sup>i</sup>, con i de 1 a T. Cm es el costo de migrar, G la ganancia adicional, A el costo actual, Cc el costo en la nube, D la tasa de descuento y T el número de períodos.</p></details>
+      </div>
+      <div class="panel" id="archivos" style="margin-top:1.2rem">
+        <h3 style="margin-top:0">Archivos de despliegue</h3>
+        <div class="fila" id="pestanas" role="tablist" aria-label="Archivos"></div>
+        <pre tabindex="0"><code id="codigo"></code></pre>
+        <div class="fila"><button type="button" class="lleno" id="copiar">Copiar</button></div>
+        <p class="nota" id="rechazados"></p>
+        <p class="nota">Son un punto de partida. La aplicación corre con un usuario sin privilegios, así que debe escuchar en un puerto mayor que 1023 y escribir solo en su carpeta o en el volumen.</p>
+      </div>
+      <p id="sin-archivos" class="nota" hidden>Para este destino no se generan archivos de contenedor.</p>
+    </div>
+  </div>
+</section>
+
+<section id="simulacion">
+  <h2>Simulación de un pico de carga</h2>
+  <p>Las tres opciones reciben la misma carga y siguen la misma regla de escalado, la del escalador horizontal de Kubernetes con un uso objetivo del 70 % y una decisión cada 15 segundos. Solo cambian el tiempo de arranque y la capacidad de cada instancia, tomados de las <a href="#experimento">mediciones</a> de esta página. La menor capacidad de cada réplica de Kubernetes se debe al límite de CPU por cuota.</p>
+  <div class="dos">
+    <form id="controles" class="panel">
+      <label for="base">Carga base: <output for="base"></output> peticiones/s</label><input type="range" id="base" name="base" min="50" max="1000" step="50" value="300">
+      <label for="pico">Pico: <output for="pico"></output> peticiones/s</label><input type="range" id="pico" name="pico" min="100" max="5000" step="100" value="2400">
+      <label for="rampa">Subida del pico: <output for="rampa"></output> s</label><input type="range" id="rampa" name="rampa" min="1" max="60" step="1" value="15">
+      <label for="minimo">Instancias mínimas: <output for="minimo"></output></label><input type="range" id="minimo" name="minimo" min="1" max="6" value="1">
+      <label for="maximo">Instancias máximas: <output for="maximo"></output></label><input type="range" id="maximo" name="maximo" min="1" max="12" value="8">
+      <label for="extra">Demora adicional al arrancar: <output for="extra"></output> s</label><input type="range" id="extra" name="extra" min="0" max="120" step="5" value="0">
+      <p class="nota">En una nube real se suma el tiempo de pedir el servidor o de bajar la imagen.</p>
+      <label class="si"><input type="checkbox" name="caida">Cae una instancia en el segundo 100</label>
+    </form>
+    <div class="panel">
+      <div class="leyenda" id="leyenda-sim"></div>
+      <div class="graficas">
+        <figure><h3>Capacidad, en peticiones por segundo</h3><div id="sim-capacidad"></div></figure>
+        <figure><h3>Tiempo de respuesta, en segundos</h3><div id="sim-latencia"></div></figure>
+        <figure><h3>Instancias listas</h3><div id="sim-instancias"></div></figure>
+      </div>
+    </div>
+  </div>
+  <div class="desborda"><table>
+    <thead><tr><th scope="col">Opción</th><th scope="col" class="n">Arranque</th><th scope="col" class="n">Capacidad</th><th scope="col" class="n">Peor respuesta</th><th scope="col" class="n">Peticiones de más de 1 s</th><th scope="col" class="n">Máximo de instancias</th><th scope="col" class="n">Minutos de instancia</th></tr></thead>
+    <tbody id="tabla-sim"></tbody>
+  </table></div>
+  <p class="nota">Es un modelo de flujo: las peticiones entran a una cola y salen a la capacidad de las instancias listas. Todas escalan en proporción perfecta y nadie abandona la espera.</p>
+</section>
+
+<section id="experimento">
+  <h2>La misma aplicación en cinco condiciones</h2>
+  <p>La versión actual de gestión del espectro, con Django y MiniZinc, se ejecutó con los mismos archivos en una máquina virtual con KVM y en contenedores, siempre con una CPU y 1 GiB de memoria. El orden fue aleatorio dentro de cada bloque y solo había una condición activa a la vez.</p>
+  <div class="graficas mediciones">
+    <figure class="panel"><h3>Arranque hasta la primera respuesta</h3><div id="exp-arranque"></div></figure>
+    <figure class="panel"><h3>Memoria ocupada en el anfitrión</h3><div id="exp-memoria"></div></figure>
+    <figure class="panel"><h3>Tiempo de respuesta, un usuario</h3><div id="exp-uno"></div></figure>
+    <figure class="panel"><h3>Peticiones por segundo, ocho usuarios</h3><div id="exp-ocho"></div></figure>
+    <figure class="panel"><h3>Percentil 95 de respuesta, ocho usuarios</h3><div id="exp-p95"></div></figure>
+    <figure class="panel"><h3>Kubernetes con más réplicas, 16 usuarios</h3><div id="exp-escala"></div></figure>
+  </div>
+  <p class="nota">La barra es la mediana y la línea su intervalo de confianza del 95 %. <span id="equipo"></span></p>
+  <ul>
+    <li><b>Arranque.</b> containerd responde en 0,7 segundos y Docker en unos 2. Kubernetes tarda 5,3, casi lo mismo que la máquina virtual, porque además programa la réplica y espera a que se declare lista. Los intervalos de estos dos se cruzan.</li>
+    <li><b>Memoria.</b> La máquina virtual ocupa unos 458 MiB y cada contenedor 52. La diferencia es el sistema operativo completo que lleva la primera.</li>
+    <li><b>Un usuario.</b> Las cinco condiciones responden entre 0,81 y 0,92 milisegundos.</li>
+    <li><b>Ocho usuarios.</b> Los contenedores limitados por cuota atienden unas 650 peticiones por segundo, menos que las 1.089 de la máquina virtual. Con un núcleo fijo, Docker llega a 1.222. La cuota deja que los hilos gasten la CPU en varios núcleos a la vez, y cuando se agota los detiene a todos hasta el siguiente período.</li>
+    <li><b>Réplicas.</b> Kubernetes pasa de 651 a 1.197 peticiones por segundo con dos réplicas, y a 2.333 con cuatro.</li>
+  </ul>
+  <p>Ese efecto de la cuota ya se había reportado en <a href="https://doi.org/10.1109/scc.2019.00022">un estudio de 2019</a>. Aquí sirve para escoger el límite: si la aplicación usa varios hilos, conviene probar también con núcleos fijos.</p>
+</section>
+
+<section id="cambios">
+  <h2>Qué cambió desde 2014</h2>
+  <div class="desborda"><table>
+    <thead><tr><th scope="col">Paso de la metodología</th><th scope="col">En 2014</th><th scope="col">Ahora</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Qué se traslada</th><td>Una máquina virtual completa, exportada como OVA</td><td>Una imagen OCI con la aplicación y sus bibliotecas</td></tr>
+      <tr><th scope="row">Sistema operativo</th><td>Plantilla con la misma versión o la siguiente</td><td>Imagen base. El núcleo es el del anfitrión</td></tr>
+      <tr><th scope="row">Dependencias y variables</th><td>Se copian a mano o con Vagrant y Puppet</td><td>Quedan escritas en el <code>Dockerfile</code></td></tr>
+      <tr><th scope="row">Usuarios</th><td>Se crean en la máquina destino</td><td>Van dentro de la imagen, sin privilegios</td></tr>
+      <tr><th scope="row">Direcciones fijas</th><td>Se buscan y se cambian</td><td>Nombres de servicio y variables de entorno</td></tr>
+      <tr><th scope="row">Quién ejecuta</th><td>VirtualBox, KVM o Xen</td><td>containerd con runc, directamente o debajo de Docker y de Kubernetes</td></tr>
+      <tr><th scope="row">Varios servidores</th><td>OpenNebula u otro gestor de máquinas</td><td>Kubernetes</td></tr>
+      <tr><th scope="row">Datos</th><td>En el disco de la máquina</td><td>En un volumen o en un servicio aparte</td></tr>
+      <tr><th scope="row">Costos</th><td colspan="2">La misma fórmula del valor presente neto</td></tr>
+    </tbody>
+  </table></div>
+  <p>Docker, containerd y Kubernetes ocupan capas distintas. Docker construye la imagen y la ejecuta en un equipo, containerd administra los contenedores, y Kubernetes reparte réplicas entre servidores y le pide a containerd que las ejecute.</p>
+</section>
+
+<section id="mozart">
+  <h2>El motor de 2012 todavía corre</h2>
+  <p>La aplicación que se migró en 2014 resolvía la asignación de canales con un programa en Mozart 1.4, de 32 bits. El archivo histórico de Debian 6 conserva ese compilador, y en un contenedor el código original compila y responde sin cambiarle una línea.</p>
+  <p>Hizo falta un ajuste fuera del código. Mozart le pregunta al sistema por su arquitectura, recibe la del núcleo de 64 bits y no encuentra su ejecutable. Con <code>setarch i686</code> arranca.</p>
+  <div class="desborda"><table>
+    <thead><tr><th scope="col">Entrada de ejemplo de 10 canales</th><th scope="col">Mozart 1.4, código de 2012</th><th scope="col">MiniZinc, versión actual</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Costo que reporta</th><td>402, óptimo</td><td>369, óptimo</td></tr>
+      <tr><th scope="row">Canales del operador 4</th><td>1</td><td>1</td></tr>
+      <tr><th scope="row">Canales del operador 6</th><td>9 y 10</td><td>9 y 10</td></tr>
+      <tr><th scope="row">Canales del operador 12</th><td>6 y 7</td><td>3 y 4</td></tr>
+    </tbody>
+  </table></div>
+  <p>Los costos no se comparan entre sí: el programa de 2012 suma los bloques de todos los operadores y el trabajo de grado pide sumar solo los de los nuevos. La versión actual sigue el documento.</p>
+</section>
+
+</main>
+<footer class="ancho">
+  <p>Metodología y prototipo de 2014: Carlos Andrés Delgado Saavedra y John Alexander Sanabria, Universidad del Valle, programa Jóvenes Investigadores de Colciencias. El artículo <i>A methodology for migration of computational tools to Cloud based infrastructure</i> se envió al 9CCC en 2014.</p>
+  <p>El código original del prototipo no se conserva. La guía se reconstruyó a partir del informe final, y la recomendación actual, la simulación y las mediciones son de 2026. <a href="https://github.com/cardel/migracion-nube">Código, datos y guiones del experimento</a>.</p>
+</footer>
+</body>
+</html>

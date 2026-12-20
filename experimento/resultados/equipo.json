@@ -1,0 +1,18 @@
+{
+  "fecha": "2026-12-20",
+  "nucleo": "7.3.8-arch1-1",
+  "cpu": "AMD Ryzen 5 3600 6-Core Processor",
+  "hilos": "12",
+  "docker": "29.10.2",
+  "containerd": "v2.2.1",
+  "kubernetes": "v1.35.1",
+  "qemu": "10.0.0",
+  "bloques": 10,
+  "segundos_por_carga": 8,
+  "semilla": 2014,
+  "tamanos": {
+    "vm_sistema_mb": 267.788288,
+    "vm_aplicacion_mb": 374.784,
+    "imagen_mb": 410.40634
+  }
+}
