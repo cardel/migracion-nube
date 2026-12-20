@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { vpn, recomendar, archivos, leerLista, leerVariables, nombreCorto, CASO_2014 } from "../web/modelo.js";
+import { vpn, recomendar, archivos, leerLista, leerVariables, nombreCorto, CASO_2014, EJEMPLOS } from "../web/modelo.js";
 import { simular, demanda } from "../web/simulacion.js";
 
 const caso = (cambios = {}) => ({ ...CASO_2014, ...cambios });
@@ -87,4 +87,14 @@ test("si cae la única instancia, el servicio queda sin responder", () => {
   assert.equal(r.resumen.peorLatencia, null);
   assert.ok(r.puntos.some((p) => p.instancias === 0));
   assert.notEqual(simular({ ...carga, pico: 100 }, P, { ...opciones, minimo: 2, caida: 50 }).resumen.peorLatencia, null);
+});
+
+test("cada ejemplo está completo y lleva a su recomendación", () => {
+  const esperado = [["IaaS", "Docker con Compose"], ["PaaS", "Docker con Compose"], ["PaaS", "Kubernetes"], ["IaaS", "Máquina virtual"]];
+  assert.deepEqual(EJEMPLOS.map(({ caso }) => { const r = recomendar(caso); return [r.antes.destino, r.ahora.destino]; }), esperado);
+  assert.deepEqual(EJEMPLOS.map(({ caso }) => vpn(caso.costos).valor > 0), [true, true, true, false]);
+  for (const { caso } of EJEMPLOS) {
+    assert.deepEqual(Object.keys(caso).sort(), Object.keys(CASO_2014).sort());
+    assert.equal(leerLista(caso.paquetes).rechazadas.length + leerVariables(caso.variables).rechazadas.length, 0);
+  }
 });

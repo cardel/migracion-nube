@@ -32,10 +32,12 @@
 
 <section id="guia">
   <h2>Guía de migración</h2>
-  <p>Los seis formularios del prototipo están reunidos en uno. La recomendación de 2014 elige el modelo de servicio, y la actual dice dónde ejecutar la aplicación y genera los archivos para hacerlo. Todo se calcula en el navegador.</p>
+  <p>Los seis formularios del prototipo están reunidos en uno. La recomendación de 2014 elige el modelo de servicio, y la actual dice dónde ejecutar la aplicación y genera los archivos para hacerlo. Los ejemplos llevan a recomendaciones distintas y, salvo el de 2014, sus respuestas son inventadas. Todo se calcula en el navegador.</p>
   <div class="dos">
     <form id="formulario" class="panel" autocomplete="off">
-      <div class="fila"><button type="button" id="cargar-caso">Cargar el caso de 2014</button></div>
+      <p class="nota" id="rotulo-ejemplos">Cargar un ejemplo</p>
+      <div class="fila" id="ejemplos" role="group" aria-labelledby="rotulo-ejemplos"></div>
+      <p class="nota" id="nota-ejemplo" aria-live="polite"></p>
       <fieldset><legend>1. Aplicación</legend>
         <label><span>Nombre</span><input name="nombre" maxlength="60"></label>
         <label><span>Orden que la inicia</span><input name="orden" maxlength="200" spellcheck="false"></label>
@@ -68,7 +70,7 @@
         <label class="si"><input type="checkbox" name="escalaSola">La carga cambia y debe crecer sola</label>
       </fieldset>
       <fieldset><legend>6. Costos</legend>
-        <p class="nota">En cualquier moneda, por período. Los del caso de 2014 son inventados, porque esa prueba no calculó costos.</p>
+        <p class="nota">En cualquier moneda, por período. Los de los ejemplos son inventados: la prueba de 2014 no calculó costos.</p>
         <div class="par">
           <label><span>Migración</span><input type="number" name="migracion" min="0" step="any"></label>
           <label><span>Infraestructura actual</span><input type="number" name="actual" min="0" step="any"></label>

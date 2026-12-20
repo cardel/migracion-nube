@@ -1,4 +1,4 @@
-import { vpn, recomendar, archivos, leerLista, leerVariables, SISTEMAS, CASO_2014 } from "./modelo.js";
+import { vpn, recomendar, archivos, leerLista, leerVariables, SISTEMAS, EJEMPLOS } from "./modelo.js";
 import { simular } from "./simulacion.js";
 import { lineas, barras, leyenda, num } from "./graficas.js";
 import { DATOS } from "./datos.js";
@@ -84,7 +84,17 @@ function pintarGuia() {
 }
 guia.addEventListener("input", pintarGuia);
 guia.addEventListener("submit", (e) => e.preventDefault());
-$("cargar-caso").addEventListener("click", () => { llenar(CASO_2014); pintarGuia(); });
+const botones = EJEMPLOS.map(({ titulo }, i) => {
+  const b = Object.assign(document.createElement("button"), { type: "button", textContent: titulo });
+  b.addEventListener("click", () => { cargar(i); pintarGuia(); });
+  return b;
+});
+$("ejemplos").append(...botones);
+function cargar(i) {
+  llenar(EJEMPLOS[i].caso);
+  $("nota-ejemplo").textContent = EJEMPLOS[i].nota;
+  botones.forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+}
 $("copiar").addEventListener("click", async () => {
   const b = $("copiar");
   try { await navigator.clipboard.writeText($("codigo").textContent); b.textContent = "Copiado"; }
@@ -147,7 +157,7 @@ function pintarExperimento() {
 const e = DATOS.equipo;
 $("equipo").textContent = `${e.cpu}, núcleo ${e.nucleo}, QEMU ${e.qemu}, Docker ${e.docker}, containerd ${e.containerd.replace("v", "")}, Kubernetes ${e.kubernetes.replace("v", "")}. ${e.bloques} bloques, ${e.segundos_por_carga} segundos por carga, medido el ${new Date(`${e.fecha}T12:00`).toLocaleDateString("es-CO", { dateStyle: "long" })}.`;
 
-llenar(CASO_2014);
+cargar(0);
 function pintarTodo() {
   pintarGuia();
   pintarSimulacion();

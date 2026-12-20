@@ -188,3 +188,39 @@ export const CASO_2014 = {
   hayReemplazo: false, sePuedeRefactorizar: false, plataformaCompatible: false,
   costos: { migracion: 300, actual: 120, nube: 45, ganancia: 10, periodos: 12, tasa: 0.2 },
 };
+
+const NO = { direccionFija: false, nucleoPropio: false, variosServidores: false, escalaSola: false, hayReemplazo: false, sePuedeRefactorizar: false, plataformaCompatible: false, guardaDatos: false };
+
+/** Ejemplos de la guía, uno por tipo de recomendación. Salvo el caso de 2014, las respuestas son inventadas. */
+export const EJEMPLOS = [
+  { titulo: "Caso de 2014", nota: "La aplicación que se migró en el proyecto, con los datos del informe.", caso: CASO_2014 },
+  {
+    titulo: "Sitio en Joomla", nota: "Es el sitio que aparece en la captura del prototipo. La base de datos va en un servicio aparte.",
+    caso: {
+      ...NO, nombre: "Sitio en Joomla", sistema: "debian-12", bits: 64,
+      paquetes: "php-cli php-mysql php-xml php-mbstring php-gd php-zip php-intl", variables: "TZ=America/Bogota",
+      orden: "php -S 0.0.0.0:8080 -t /app", puerto: 8080, memoria: 256, cpu: 1,
+      guardaDatos: true, direccionFija: true, sePuedeRefactorizar: true, plataformaCompatible: true,
+      costos: { migracion: 150, actual: 60, nube: 20, ganancia: 0, periodos: 12, tasa: 0.1 },
+    },
+  },
+  {
+    titulo: "Servicio con picos", nota: "Una consulta de horarios que casi no se usa, salvo en la semana de matrículas.",
+    caso: {
+      ...NO, nombre: "Consulta de horarios", sistema: "ubuntu-24.04", bits: 64,
+      paquetes: "python3", variables: "PYTHONUNBUFFERED=1",
+      orden: "python3 -m http.server 8080", puerto: 8080, memoria: 128, cpu: 0.5,
+      variosServidores: true, escalaSola: true, sePuedeRefactorizar: true, plataformaCompatible: true,
+      costos: { migracion: 400, actual: 200, nube: 110, ganancia: 30, periodos: 12, tasa: 0.1 },
+    },
+  },
+  {
+    titulo: "Módulo del núcleo", nota: "Un programa que instala su propio controlador. Con estos costos no se recupera la inversión.",
+    caso: {
+      ...NO, nombre: "Adquisición de datos", sistema: "debian-12", bits: 64,
+      paquetes: "build-essential dkms", variables: "", orden: "./adquirir", puerto: 8080, memoria: 1024, cpu: 2,
+      guardaDatos: true, nucleoPropio: true,
+      costos: { migracion: 500, actual: 80, nube: 70, ganancia: 0, periodos: 12, tasa: 0.1 },
+    },
+  },
+];

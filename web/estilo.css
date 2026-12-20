@@ -50,7 +50,7 @@ input[type=range] { width: 100%; accent-color: var(--acento); }
 input[type=checkbox] { accent-color: var(--acento); }
 .par { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0 1rem; }
 button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 6px; padding: .5rem .95rem; border: 1px solid var(--acento); background: transparent; color: var(--acento); }
-button.lleno, button[aria-selected=true] { background: var(--acento); color: var(--sobre-acento); }
+button.lleno, button[aria-selected=true], button[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
 .fila { display: flex; flex-wrap: wrap; gap: .6rem; margin: .8rem 0; }
 .destinos { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .destinos b { display: block; font-size: 1.35rem; line-height: 1.25; }
