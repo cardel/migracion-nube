@@ -1,6 +1,6 @@
 # Migración de aplicaciones a la nube, de 2014 a Kubernetes
 
-Reconstrucción de la metodología de migración a la nube que resultó del proyecto de joven investigador de Carlos Andrés Delgado Saavedra (2013-2014), con la tutoría de John Alexander Sanabria en la Universidad del Valle, y repetición de su prueba con herramientas actuales.
+Carlos Andrés Delgado Saavedra desarrolló una metodología para migrar aplicaciones a la nube como joven investigador en la Universidad del Valle (2013-2014), con la tutoría de John Alexander Sanabria. Este repositorio la reconstruye y repite su prueba con herramientas actuales.
 
 **Página:** https://cardel.github.io/migracion-nube/
 
