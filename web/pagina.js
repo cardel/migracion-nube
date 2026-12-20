@@ -171,3 +171,27 @@ addEventListener("resize", () => {
   clearTimeout(pendiente);
   pendiente = setTimeout(pintarTodo, 150);
 });
+
+/* Pestañas: la barra muestra una sección a la vez. Sin JavaScript se ven todas seguidas. */
+const enlaces = [...document.querySelectorAll("nav a")];
+const secciones = enlaces.map((a) => $(a.hash.slice(1)));
+secciones.forEach((s, i) => {
+  const siguiente = enlaces[i + 1];
+  if (!siguiente) return;
+  const p = Object.assign(document.createElement("p"), { className: "siguiente" });
+  p.append(Object.assign(document.createElement("a"), { href: siguiente.hash, textContent: `Siguiente: ${siguiente.textContent} →` }));
+  s.append(p);
+});
+function mostrar() {
+  const destino = document.getElementById(location.hash.slice(1));
+  const i = Math.max(0, secciones.findIndex((s) => s === destino || s.contains(destino)));
+  secciones.forEach((s, j) => { s.hidden = i !== j; });
+  enlaces.forEach((a, j) => (i === j ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  enlaces[i].scrollIntoView({ block: "nearest", inline: "center" });
+  pintarTodo(); // las gráficas toman el ancho de su caja, que es cero mientras está oculta
+  const tope = document.querySelector("header").offsetHeight;
+  if (scrollY > tope || (destino && destino !== secciones[i])) scrollTo({ top: destino && destino !== secciones[i] ? destino.getBoundingClientRect().top + scrollY - 60 : tope });
+}
+addEventListener("hashchange", mostrar);
+document.body.classList.add("con-pestanas");
+mostrar();

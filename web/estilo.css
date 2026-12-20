@@ -76,3 +76,11 @@ svg .eje { stroke: var(--linea); }
 svg .cursor { stroke: var(--suave); stroke-dasharray: 3 3; }
 .lectura { min-height: 1.5em; font-size: .9rem; font-variant-numeric: tabular-nums; color: var(--tinta); margin: .2rem 0 0; }
 footer { padding: 2rem 0 3.5rem; color: var(--suave); font-size: .95rem; }
+
+/* Pestañas */
+nav a { border-bottom: 3px solid transparent; color: var(--suave); }
+nav a:hover { color: var(--tinta); }
+nav a[aria-current="page"] { color: var(--acento); border-bottom-color: var(--acento); }
+.con-pestanas main > section { border-top: 0; min-height: 60vh; }
+.siguiente { margin-top: 2.5rem; font-weight: 600; text-align: right; }
+.siguiente a { text-decoration: none; }
